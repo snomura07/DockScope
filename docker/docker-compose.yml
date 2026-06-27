@@ -1,0 +1,38 @@
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: docker/php/Dockerfile
+      args:
+        DOCKER_GID: ${DOCKER_GID:-1001}
+    container_name: dockscope-app
+    working_dir: /var/www/html
+    volumes:
+      - ../src:/var/www/html
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "8080:80"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.4
+    container_name: dockscope-db
+    environment:
+      MYSQL_DATABASE: dockscope
+      MYSQL_USER: dockscope
+      MYSQL_PASSWORD: dockscope
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - dockscope_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  dockscope_db_data:
